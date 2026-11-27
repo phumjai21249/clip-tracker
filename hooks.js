@@ -162,7 +162,7 @@ function tokenOk(header, expectedHash) {
 }
 
 // compRef / compStaticFile are optional: without them the competitor routes are not mounted.
-function createHooks({ itemsRef, coversRef, staticFile, compRef, compStaticFile, tokenSha256 = process.env.HOOKS_TOKEN_SHA256 || DEFAULT_TOKEN_SHA256, log = console }) {
+function createHooks({ itemsRef, coversRef, staticFile, compRef, compStaticFile, tokenSha256 = process.env.HOOKS_TOKEN_SHA256 || DEFAULT_TOKEN_SHA256, readyWaitMs = 15000, log = console }) {
     const items = new Map();
     const coverCache = new Map();
     let base = { meta: {}, clips: [] };
@@ -172,6 +172,13 @@ function createHooks({ itemsRef, coversRef, staticFile, compRef, compStaticFile,
     let compBase = { meta: {}, clips: [] };
     let compCached = null;
     let compReady = false;
+    // A request that arrives before the first Firestore snapshot (the server has
+    // just woken up) would get the shipped file alone, without the pushed clips,
+    // so the read routes wait for the snapshot, up to READY_WAIT_MS.
+    let markReady, markCompReady;
+    const whenReady = new Promise(r => { markReady = r; });
+    const whenCompReady = new Promise(r => { markCompReady = r; });
+    const waitFor = p => Promise.race([p, new Promise(r => setTimeout(r, readyWaitMs))]);
     // Read now, not in start(): the route is mounted before start() runs, and a
     // request in that gap would otherwise get an album with no clips.
     if (compRef) {
@@ -190,6 +197,7 @@ function createHooks({ itemsRef, coversRef, staticFile, compRef, compStaticFile,
             snap.forEach(d => items.set(d.id, fromDoc(d.data())));
             cached = null;
             ready = true;
+            markReady();
         }, err => log.error('hooks snapshot error:', err && err.message));
         if (!compRef) return;
         compRef.onSnapshot(snap => {
@@ -197,6 +205,7 @@ function createHooks({ itemsRef, coversRef, staticFile, compRef, compStaticFile,
             snap.forEach(d => compItems.set(d.id, d.data()));
             compCached = null;
             compReady = true;
+            markCompReady();
         }, err => log.error('competitor clips snapshot error:', err && err.message));
     }
 
@@ -262,7 +271,8 @@ function createHooks({ itemsRef, coversRef, staticFile, compRef, compStaticFile,
 
     function routes(app, express) {
         // Must be mounted before express.static so the merged album wins over the shipped file.
-        app.get('/hook-album.json', (req, res) => {
+        app.get('/hook-album.json', async (req, res) => {
+            if (!ready) await waitFor(whenReady);
             res.set('Cache-Control', 'no-cache');
             res.type('application/json').send(album());
         });
@@ -279,7 +289,8 @@ function createHooks({ itemsRef, coversRef, staticFile, compRef, compStaticFile,
         });
         if (!compRef) return;
         // Also before express.static, for the same reason.
-        app.get('/competitor-hooks.json', (req, res) => {
+        app.get('/competitor-hooks.json', async (req, res) => {
+            if (!compReady) await waitFor(whenCompReady);
             res.set('Cache-Control', 'no-cache');
             res.type('application/json').send(competitorAlbum());
         });

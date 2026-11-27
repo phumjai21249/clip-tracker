@@ -170,5 +170,33 @@ const t = async (name, fn) => { await fn(); n++; console.log('ok', name); };
         assert.strictEqual((await h.ingestCompetitor({ clips: [] })).ok, false);
         assert.strictEqual(h.competitorCount(), 2);
     });
+    await t('album routes wait for the first snapshot instead of serving the shipped file alone', async () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-'));
+        const file = path.join(dir, 'hook-album.json'), cfile = path.join(dir, 'competitor-hooks.json');
+        fs.writeFileSync(file, JSON.stringify({ meta: {}, clips: [{ id: '7000000000000000001', c1: 0.1 }] }));
+        fs.writeFileSync(cfile, JSON.stringify({ meta: {}, clips: [comp({ id: '7500000000000000001', url: 'https://www.tiktok.com/@some.shop/video/7500000000000000001' })] }));
+        // a collection whose first snapshot arrives late, like Firestore after a cold start
+        const late = docs => {
+            let fire;
+            return { fire: () => fire(), onSnapshot(fn) { fire = () => fn({ forEach: f => Object.entries(docs).forEach(([id, d]) => f({ id, data: () => d })) }); } };
+        };
+        const items = late({ '7703146302502112519': toDoc(cleanEntry(good())) });
+        const comps = late({ '7600000000000000001': comp() });
+        const h = createHooks({ itemsRef: items, coversRef: mockCollection(), staticFile: file, compRef: comps, compStaticFile: cfile, readyWaitMs: 2000, log: { error() {} } });
+        const get = {};
+        h.routes({ get: (p, fn) => { get[p] = fn; }, post() {} }, { json: () => null });
+        h.start();
+        const call = (g, p) => new Promise(resolve => g[p]({}, { set() {}, type() { return this; }, send: body => resolve(JSON.parse(body)) }));
+        const a = call(get, '/hook-album.json'), c = call(get, '/competitor-hooks.json');
+        setTimeout(() => { items.fire(); comps.fire(); }, 50);
+        assert.strictEqual((await a).clips.length, 2);
+        assert.strictEqual((await c).clips.length, 2);
+        // a snapshot that never arrives must not hang the page: the shipped file is served after the wait
+        const h2 = createHooks({ itemsRef: late({}), coversRef: mockCollection(), staticFile: file, readyWaitMs: 30, log: { error() {} } });
+        const get2 = {};
+        h2.routes({ get: (p, fn) => { get2[p] = fn; }, post() {} }, { json: () => null });
+        h2.start();
+        assert.strictEqual((await call(get2, '/hook-album.json')).clips.length, 1);
+    });
     console.log(`\n${n} passed`);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });
