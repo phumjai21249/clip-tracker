@@ -1855,8 +1855,8 @@
             <button type="button" class="tab-btn" id="tabBtnTrends" data-tab="Trends" role="tab" onclick="setTab('Trends')">
                 <span class="material-icons-round">trending_up</span> เทรนด์กีฬา
             </button>
-            <!-- ซับไว (ทำซับอัตโนมัติ) รันบนคอมร้าน เปิดได้เฉพาะเครื่องที่ต่อ Tailscale ของร้าน -->
-            <a class="tab-link" id="tabLinkSubwai" href="http://an-tao-nhai.tail368e66.ts.net:5770" target="_blank" rel="noopener noreferrer" title="ซับไว — ทำซับอัตโนมัติ (ใช้ได้เมื่อคอมร้านเปิดอยู่ และเครื่องนี้ต่อ Tailscale)" onclick="showToast('เปิดซับไวในแท็บใหม่ — ถ้าเปิดไม่ขึ้น เช็กว่าเครื่องนี้ต่อ Tailscale และคอมร้านเปิดอยู่')">
+            <!-- ซับไว (ทำซับอัตโนมัติ) รันบนเครื่องของเจ้าของ (ไม่ใช่บน Render) เปิดได้เฉพาะเครื่องที่ต่อ Tailscale เดียวกัน -->
+            <a class="tab-link" id="tabLinkSubwai" href="http://an-tao-nhai.tail368e66.ts.net:5770" target="_blank" rel="noopener noreferrer" title="ซับไว — ทำซับอัตโนมัติ (ใช้ได้เมื่อเครื่องที่รันซับไวเปิดอยู่ และเครื่องนี้ต่อ Tailscale)" onclick="showToast('เปิดซับไวในแท็บใหม่ — ถ้าเปิดไม่ขึ้น เช็กว่าเครื่องนี้ต่อ Tailscale และเครื่องที่รันซับไวเปิดอยู่')">
                 <span class="material-icons-round">subtitles</span> ซับไว
                 <span class="material-icons-round tab-link-out" aria-hidden="true">open_in_new</span>
             </a>
