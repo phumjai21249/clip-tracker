@@ -1524,6 +1524,19 @@
             content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px;
             height: 2px; background: var(--brand); border-radius: 2px 2px 0 0;
         }
+        /* ลิงก์ออกไปแอปอื่น (ไม่ใช่แท็บ) — หน้าตาเดียวกับปุ่มแท็บ แต่แยก class ไว้ไม่ให้ setTab() มาแตะ */
+        .tab-link {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 18px; flex-shrink: 0; margin-left: auto; outline: none;
+            font-size: 0.9rem; font-weight: 700; text-decoration: none;
+            color: var(--text-2);
+            border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+            transition: color var(--t-fast), background var(--t-fast);
+        }
+        .tab-link .material-icons-round { font-size: 19px; }
+        .tab-link .tab-link-out { font-size: 15px; opacity: 0.7; }
+        .tab-link:hover { color: var(--text); background: var(--surface-2); }
+        .tab-link:focus-visible { box-shadow: 0 0 0 2px var(--brand); }
         .tab-panel { display: none; }
         .tab-panel.active { display: block; }
 
@@ -1760,7 +1773,7 @@
         .wkscore .pass b { color: var(--st-done-text); }
 
         @media (max-width: 768px) {
-            .tab-btn { padding: 11px 14px; font-size: 0.84rem; }
+            .tab-btn, .tab-link { padding: 11px 14px; font-size: 0.84rem; }
             .kpi-intro { padding: 14px 16px; }
             .kpi-body { padding: 16px 16px 20px; }
             .bigscore { font-size: 2.6rem; }
@@ -1842,6 +1855,11 @@
             <button type="button" class="tab-btn" id="tabBtnTrends" data-tab="Trends" role="tab" onclick="setTab('Trends')">
                 <span class="material-icons-round">trending_up</span> เทรนด์กีฬา
             </button>
+            <!-- ซับไว (ทำซับอัตโนมัติ) รันบนคอมร้าน เปิดได้เฉพาะเครื่องที่ต่อ Tailscale ของร้าน -->
+            <a class="tab-link" id="tabLinkSubwai" href="http://an-tao-nhai.tail368e66.ts.net:5770" target="_blank" rel="noopener noreferrer" title="ซับไว — ทำซับอัตโนมัติ (ใช้ได้เมื่อคอมร้านเปิดอยู่ และเครื่องนี้ต่อ Tailscale)" onclick="showToast('เปิดซับไวในแท็บใหม่ — ถ้าเปิดไม่ขึ้น เช็กว่าเครื่องนี้ต่อ Tailscale และคอมร้านเปิดอยู่')">
+                <span class="material-icons-round">subtitles</span> ซับไว
+                <span class="material-icons-round tab-link-out" aria-hidden="true">open_in_new</span>
+            </a>
         </nav>
 
         <!-- ===== TAB: CLIPS ===== -->
