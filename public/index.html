@@ -2644,7 +2644,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="clipTime">เวลาลง</label>
-                        <input class="form-input" id="clipTime" type="time">
+                        <input class="form-input" id="clipTime" type="text" inputmode="numeric" maxlength="5" placeholder="เช่น 13:30" autocomplete="off" onblur="const t=normTime(this.value); if (t) this.value=t;">
                     </div>
                 </div>
                 <p class="form-hint" style="font-size:0.76rem;color:var(--text-2);margin-top:-6px">ไม่ใส่เวลา = ระบบใส่ช่วงเวลาว่างถัดไปของช่องนั้นให้ (JS 09:00 · 13:00 · 17:00 / Me 09:00)</p>
@@ -3872,7 +3872,10 @@
             const type = document.getElementById('clipType').value;
             const pillar = document.getElementById('clipPillar').value;
             const date = document.getElementById('clipDate').value;
-            const postTime = document.getElementById('clipTime').value;
+            // Typed as 24-hour (13:30, 13.30, 1330 or 9); a native time picker shows AM/PM.
+            const rawTime = document.getElementById('clipTime').value.trim();
+            const postTime = rawTime ? normTime(rawTime) : '';
+            if (postTime === null) { showToast('เวลาไม่ถูกต้อง — พิมพ์แบบ 24 ชม. เช่น 13:30', 'warning'); document.getElementById('clipTime').focus(); return; }
             // undefined = leave whatever cover is on the server alone.
             // '' = the user explicitly removed it. A string = a new image.
             const coverImage = coverState === 'new' ? document.getElementById('clipCoverBase64').value
